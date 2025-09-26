@@ -1,0 +1,409 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Stock Dashboard API",
+    "version": "1.0.0",
+    "description": "API endpoints for real-time stock data, search, and historical charts"
+  },
+  "servers": [
+    {
+      "url": "/api",
+      "description": "Next.js API routes"
+    }
+  ],
+  "paths": {
+    "/stocks/quote": {
+      "get": {
+        "summary": "Get real-time stock quotes",
+        "description": "Retrieve current stock data for specified symbols",
+        "parameters": [
+          {
+            "name": "symbols",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated list of stock symbols. If empty, returns default watchlist",
+            "schema": {
+              "type": "string",
+              "example": "AAPL,GOOGL,MSFT"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response with stock data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockQuoteResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "External service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stocks/search": {
+      "get": {
+        "summary": "Search for stock symbols",
+        "description": "Find stocks matching search query",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "description": "Search query (company name or symbol)",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50,
+              "example": "Apple"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockSearchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid search query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stocks/history": {
+      "get": {
+        "summary": "Get historical stock data",
+        "description": "Retrieve historical price data for charts",
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": true,
+            "description": "Stock symbol",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z0-9]{1,10}$",
+              "example": "AAPL"
+            }
+          },
+          {
+            "name": "timeframe",
+            "in": "query",
+            "required": true,
+            "description": "Time period for historical data",
+            "schema": {
+              "type": "string",
+              "enum": ["1M", "3M", "6M", "1Y"],
+              "example": "3M"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Historical data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockHistoryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Stock not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Stock": {
+        "type": "object",
+        "required": [
+          "symbol", "name", "price", "change", "changePercent",
+          "volume", "high", "low", "lastUpdated"
+        ],
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]{1,10}$",
+            "example": "AAPL"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Apple Inc."
+          },
+          "price": {
+            "type": "number",
+            "minimum": 0,
+            "multipleOf": 0.0001,
+            "example": 150.25
+          },
+          "change": {
+            "type": "number",
+            "example": 2.15
+          },
+          "changePercent": {
+            "type": "number",
+            "example": 1.45
+          },
+          "volume": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 52000000
+          },
+          "high": {
+            "type": "number",
+            "minimum": 0,
+            "example": 151.00
+          },
+          "low": {
+            "type": "number",
+            "minimum": 0,
+            "example": 149.50
+          },
+          "lastUpdated": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2025-09-26T14:30:00Z"
+          }
+        }
+      },
+      "PriceHistory": {
+        "type": "object",
+        "required": ["symbol", "date", "close", "high", "low", "volume"],
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]{1,10}$",
+            "example": "AAPL"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "example": "2025-09-26"
+          },
+          "close": {
+            "type": "number",
+            "minimum": 0,
+            "example": 150.25
+          },
+          "high": {
+            "type": "number",
+            "minimum": 0,
+            "example": 151.00
+          },
+          "low": {
+            "type": "number",
+            "minimum": 0,
+            "example": 149.50
+          },
+          "volume": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 52000000
+          }
+        }
+      },
+      "SearchResult": {
+        "type": "object",
+        "required": ["symbol", "name", "type", "region", "currency"],
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "example": "AAPL"
+          },
+          "name": {
+            "type": "string",
+            "example": "Apple Inc."
+          },
+          "type": {
+            "type": "string",
+            "example": "Equity"
+          },
+          "region": {
+            "type": "string",
+            "example": "United States"
+          },
+          "currency": {
+            "type": "string",
+            "example": "USD"
+          }
+        }
+      },
+      "StockQuoteResponse": {
+        "type": "object",
+        "required": ["success", "data", "timestamp", "cacheExpiry"],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Stock"
+            }
+          },
+          "error": {
+            "type": "string",
+            "example": "Rate limit exceeded"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2025-09-26T14:30:00Z"
+          },
+          "cacheExpiry": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2025-09-26T14:30:30Z"
+          }
+        }
+      },
+      "StockSearchResponse": {
+        "type": "object",
+        "required": ["success", "data", "query"],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchResult"
+            }
+          },
+          "error": {
+            "type": "string"
+          },
+          "query": {
+            "type": "string",
+            "example": "Apple"
+          }
+        }
+      },
+      "StockHistoryResponse": {
+        "type": "object",
+        "required": ["success", "data", "symbol", "timeframe", "startDate", "endDate"],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PriceHistory"
+            }
+          },
+          "error": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string",
+            "example": "AAPL"
+          },
+          "timeframe": {
+            "type": "string",
+            "enum": ["1M", "3M", "6M", "1Y"],
+            "example": "3M"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2025-06-26"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2025-09-26"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": ["success", "error"],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": false
+          },
+          "error": {
+            "type": "string",
+            "example": "Invalid request parameters"
+          },
+          "details": {
+            "type": "object",
+            "description": "Additional error details"
+          }
+        }
+      }
+    }
+  }
+}
