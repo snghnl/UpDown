@@ -14,12 +14,37 @@ export async function GET(request: NextRequest) {
 
     // Validate symbols if provided
     if (symbols) {
+      // Check for too many symbols (rate limiting)
+      if (symbols.length > 20) {
+        const response: StockQuoteResponse = {
+          success: false,
+          data: [],
+          error: 'Too many symbols requested (maximum 20)',
+          timestamp: new Date().toISOString(),
+          cacheExpiry: new Date().toISOString()
+        };
+        return NextResponse.json(response, { status: 400 });
+      }
+
       for (const symbol of symbols) {
+        // Enhanced symbol validation
         if (!/^[A-Z0-9]{1,10}$/.test(symbol)) {
           const response: StockQuoteResponse = {
             success: false,
             data: [],
-            error: `Invalid symbol format: ${symbol}`,
+            error: `Invalid symbol format: ${symbol} (must be 1-10 alphanumeric characters)`,
+            timestamp: new Date().toISOString(),
+            cacheExpiry: new Date().toISOString()
+          };
+          return NextResponse.json(response, { status: 400 });
+        }
+
+        // Check for potentially malicious input
+        if (symbol.includes('<') || symbol.includes('>') || symbol.includes('&')) {
+          const response: StockQuoteResponse = {
+            success: false,
+            data: [],
+            error: `Invalid characters in symbol: ${symbol}`,
             timestamp: new Date().toISOString(),
             cacheExpiry: new Date().toISOString()
           };

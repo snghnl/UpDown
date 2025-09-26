@@ -20,11 +20,22 @@ export async function GET(request: NextRequest) {
 
     const trimmedQuery = query.trim();
 
+    // Enhanced validation
     if (trimmedQuery.length === 0) {
       const response: StockSearchResponse = {
         success: false,
         data: [],
         error: 'Query parameter cannot be empty',
+        query: trimmedQuery
+      };
+      return NextResponse.json(response, { status: 400 });
+    }
+
+    if (trimmedQuery.length < 1) {
+      const response: StockSearchResponse = {
+        success: false,
+        data: [],
+        error: 'Query must be at least 1 character long',
         query: trimmedQuery
       };
       return NextResponse.json(response, { status: 400 });
@@ -40,13 +51,36 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(response, { status: 400 });
     }
 
-    // Search for symbols
-    const results = await searchSymbols(trimmedQuery);
+    // Sanitize query - remove potentially harmful characters
+    const sanitizedQuery = trimmedQuery.replace(/[<>{}[\]\\\/]/g, '');
+
+    // Check for potentially malicious patterns
+    const maliciousPatterns = [
+      /<script/i,
+      /javascript:/i,
+      /vbscript:/i,
+      /onload=/i,
+      /onerror=/i,
+      /onclick=/i
+    ];
+
+    if (maliciousPatterns.some(pattern => pattern.test(sanitizedQuery))) {
+      const response: StockSearchResponse = {
+        success: false,
+        data: [],
+        error: 'Invalid characters in query',
+        query: sanitizedQuery
+      };
+      return NextResponse.json(response, { status: 400 });
+    }
+
+    // Search for symbols using sanitized query
+    const results = await searchSymbols(sanitizedQuery);
 
     const response: StockSearchResponse = {
       success: true,
       data: results,
-      query: trimmedQuery
+      query: sanitizedQuery
     };
 
     return NextResponse.json(response, {

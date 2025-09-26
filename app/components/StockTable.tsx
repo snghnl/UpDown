@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { DataGrid, GridColDef, GridSortModel, GridFilterModel, GridRowParams } from '@mui/x-data-grid';
+import { DataGrid, GridColDef, GridSortModel, GridFilterModel, GridRowParams, GridToolbar } from '@mui/x-data-grid';
 import { Box, Chip, CircularProgress } from '@mui/material';
 import { Stock, SortConfig, FilterConfig } from '@/types/stock';
 
@@ -44,6 +44,7 @@ export default function StockTable({
       field: 'symbol',
       headerName: 'Symbol',
       width: 100,
+      sortable: true,
       renderCell: (params) => (
         <Box sx={{ fontWeight: 'bold', color: 'primary.main' }}>
           {params.value}
@@ -54,13 +55,15 @@ export default function StockTable({
       field: 'name',
       headerName: 'Company',
       width: 200,
-      flex: 1
+      flex: 1,
+      sortable: true
     },
     {
       field: 'price',
       headerName: 'Price',
       width: 120,
       type: 'number',
+      sortable: true,
       renderCell: (params) => (
         <Box sx={{ fontWeight: 'bold' }}>
           {formatCurrency(params.value)}
@@ -72,6 +75,7 @@ export default function StockTable({
       headerName: 'Change',
       width: 100,
       type: 'number',
+      sortable: true,
       renderCell: (params) => (
         <Box sx={{ color: getChangeColor(params.value), fontWeight: 'bold' }}>
           {params.value > 0 ? '+' : ''}{formatCurrency(params.value)}
@@ -83,6 +87,7 @@ export default function StockTable({
       headerName: 'Change %',
       width: 120,
       type: 'number',
+      sortable: true,
       renderCell: (params) => (
         <Chip
           label={formatPercent(params.value)}
@@ -101,6 +106,7 @@ export default function StockTable({
       headerName: 'Volume',
       width: 120,
       type: 'number',
+      sortable: true,
       renderCell: (params) => formatNumber(params.value)
     },
     {
@@ -108,6 +114,7 @@ export default function StockTable({
       headerName: 'High',
       width: 100,
       type: 'number',
+      sortable: true,
       renderCell: (params) => formatCurrency(params.value)
     },
     {
@@ -115,6 +122,7 @@ export default function StockTable({
       headerName: 'Low',
       width: 100,
       type: 'number',
+      sortable: true,
       renderCell: (params) => formatCurrency(params.value)
     }
   ];
@@ -140,7 +148,13 @@ export default function StockTable({
   }
 
   return (
-    <Box sx={{ height: 600, width: '100%' }} data-testid="stock-table">
+    <Box
+      sx={{
+        height: { xs: 400, sm: 500, md: 600 },
+        width: '100%'
+      }}
+      data-testid="stock-table"
+    >
       <DataGrid
         rows={stocks}
         columns={columns}
@@ -155,10 +169,32 @@ export default function StockTable({
           },
           sorting: {
             sortModel: [{ field: 'changePercent', sort: 'desc' }]
+          },
+          filter: {
+            filterModel: {
+              items: []
+            }
+          },
+          columns: {
+            columnVisibilityModel: {
+              // Hide some columns on mobile
+              volume: false,
+              high: false,
+              low: false
+            }
           }
         }}
         pageSizeOptions={[10, 25, 50]}
         disableRowSelectionOnClick
+        slots={{
+          toolbar: GridToolbar
+        }}
+        slotProps={{
+          toolbar: {
+            showQuickFilter: true,
+            quickFilterProps: { debounceMs: 500 }
+          }
+        }}
         sx={{
           '& .MuiDataGrid-row:hover': {
             backgroundColor: 'action.hover',
@@ -169,6 +205,26 @@ export default function StockTable({
           },
           '& .MuiDataGrid-row:focus': {
             outline: 'none'
+          },
+          // Mobile responsiveness
+          '& .MuiDataGrid-columnHeaders': {
+            fontSize: { xs: '0.75rem', sm: '0.875rem' }
+          },
+          '& .MuiDataGrid-cell': {
+            fontSize: { xs: '0.75rem', sm: '0.875rem' },
+            padding: { xs: '4px', sm: '8px' }
+          },
+          // Hide columns on small screens
+          '@media (max-width: 600px)': {
+            '& .MuiDataGrid-column--volume': {
+              display: 'none'
+            },
+            '& .MuiDataGrid-column--high': {
+              display: 'none'
+            },
+            '& .MuiDataGrid-column--low': {
+              display: 'none'
+            }
           }
         }}
       />

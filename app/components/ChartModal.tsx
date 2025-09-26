@@ -7,7 +7,9 @@ import {
   Typography,
   IconButton,
   CircularProgress,
-  Paper
+  Paper,
+  ToggleButton,
+  ToggleButtonGroup
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import {
@@ -22,7 +24,7 @@ import {
   Filler
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
-import { PriceHistory } from '@/types/stock';
+import { PriceHistory, Timeframe } from '@/types/stock';
 
 ChartJS.register(
   CategoryScale,
@@ -42,6 +44,8 @@ interface ChartModalProps {
   stockName: string;
   data: PriceHistory[];
   loading: boolean;
+  timeframe: Timeframe;
+  onTimeframeChange: (timeframe: Timeframe) => void;
 }
 
 export default function ChartModal({
@@ -50,7 +54,9 @@ export default function ChartModal({
   symbol,
   stockName,
   data,
-  loading
+  loading,
+  timeframe,
+  onTimeframeChange
 }: ChartModalProps) {
   const chartData = {
     labels: data.map(item => {
@@ -166,6 +172,34 @@ export default function ChartModal({
           >
             <CloseIcon />
           </IconButton>
+        </Box>
+
+        {/* Timeframe Selection */}
+        <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
+          <ToggleButtonGroup
+            value={timeframe}
+            exclusive
+            onChange={(_, newTimeframe) => {
+              if (newTimeframe) {
+                onTimeframeChange(newTimeframe as Timeframe);
+              }
+            }}
+            aria-label="timeframe selection"
+            size="small"
+          >
+            <ToggleButton value="1M" aria-label="1 month">
+              1M
+            </ToggleButton>
+            <ToggleButton value="3M" aria-label="3 months">
+              3M
+            </ToggleButton>
+            <ToggleButton value="6M" aria-label="6 months">
+              6M
+            </ToggleButton>
+            <ToggleButton value="1Y" aria-label="1 year">
+              1Y
+            </ToggleButton>
+          </ToggleButtonGroup>
         </Box>
 
         {loading ? (

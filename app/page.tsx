@@ -97,11 +97,16 @@ export default function Dashboard() {
     chartModal.timeframe
   );
 
-  // Auto-refresh effect
+  // Auto-refresh effect with user feedback
   useEffect(() => {
     if (refreshInterval > 0) {
       const interval = setInterval(() => {
         refetchStocks();
+        setSnackbar({
+          open: true,
+          message: `Auto-refreshed stock data (${refreshInterval}s interval)`,
+          severity: 'info'
+        });
       }, refreshInterval * 1000);
 
       return () => clearInterval(interval);
@@ -138,6 +143,10 @@ export default function Dashboard() {
     setChartModal(prev => ({ ...prev, open: false }));
   }, []);
 
+  const handleTimeframeChange = useCallback((timeframe: '1M' | '3M' | '6M' | '1Y') => {
+    setChartModal(prev => ({ ...prev, timeframe }));
+  }, []);
+
   // Snackbar handler
   const handleCloseSnackbar = useCallback(() => {
     setSnackbar(prev => ({ ...prev, open: false }));
@@ -148,16 +157,22 @@ export default function Dashboard() {
     if (!stocksData?.data) return [];
 
     if (searchQuery.trim()) {
-      // If there's a search query, show search results
-      if (searchResults?.data) {
-        // Match search results with current stock data
+      const query = searchQuery.toLowerCase();
+
+      // First, try to match with search results from API
+      if (searchResults?.data && searchResults.data.length > 0) {
         return stocksData.data.filter(stock =>
           searchResults.data.some(result =>
             result.symbol === stock.symbol
           )
         );
       }
-      return [];
+
+      // Fallback to local filtering if no API results
+      return stocksData.data.filter(stock =>
+        stock.symbol.toLowerCase().includes(query) ||
+        stock.name.toLowerCase().includes(query)
+      );
     }
 
     return stocksData.data;
@@ -221,8 +236,35 @@ export default function Dashboard() {
 
         {/* Error Display */}
         {stocksError && (
-          <Alert severity="error" sx={{ mb: 3 }}>
-            {stocksError}
+          <Alert
+            severity="error"
+            sx={{ mb: 3 }}
+            action={
+              <IconButton
+                aria-label="close"
+                color="inherit"
+                size="small"
+                onClick={() => refetchStocks()}
+              >
+                <RefreshIcon />
+              </IconButton>
+            }
+          >
+            <strong>Error loading stock data:</strong> {stocksError}
+          </Alert>
+        )}
+
+        {/* Search Error Display */}
+        {searchQuery && searchResults?.error && (
+          <Alert severity="warning" sx={{ mb: 3 }}>
+            <strong>Search Error:</strong> {searchResults.error}
+          </Alert>
+        )}
+
+        {/* No Results Display */}
+        {searchQuery && !searchLoading && displayStocks.length === 0 && (
+          <Alert severity="info" sx={{ mb: 3 }}>
+            No stocks found matching "{searchQuery}". Try a different search term.
           </Alert>
         )}
 
@@ -291,6 +333,8 @@ export default function Dashboard() {
         stockName={chartModal.stockName}
         data={historyData?.data || []}
         loading={historyLoading}
+        timeframe={chartModal.timeframe}
+        onTimeframeChange={handleTimeframeChange}
       />
 
       {/* Snackbar for notifications */}
