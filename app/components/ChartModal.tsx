@@ -1,0 +1,203 @@
+'use client';
+
+import React from 'react';
+import {
+  Modal,
+  Box,
+  Typography,
+  IconButton,
+  CircularProgress,
+  Paper
+} from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend,
+  Filler
+} from 'chart.js';
+import { Line } from 'react-chartjs-2';
+import { PriceHistory } from '@/types/stock';
+
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend,
+  Filler
+);
+
+interface ChartModalProps {
+  open: boolean;
+  onClose: () => void;
+  symbol: string;
+  stockName: string;
+  data: PriceHistory[];
+  loading: boolean;
+}
+
+export default function ChartModal({
+  open,
+  onClose,
+  symbol,
+  stockName,
+  data,
+  loading
+}: ChartModalProps) {
+  const chartData = {
+    labels: data.map(item => {
+      const date = new Date(item.date);
+      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    }),
+    datasets: [
+      {
+        label: 'Close Price',
+        data: data.map(item => item.close),
+        borderColor: '#1976d2',
+        backgroundColor: 'rgba(25, 118, 210, 0.1)',
+        borderWidth: 2,
+        fill: true,
+        tension: 0.1,
+        pointBackgroundColor: '#1976d2',
+        pointBorderColor: '#ffffff',
+        pointBorderWidth: 2,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+      }
+    ]
+  };
+
+  const chartOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        display: false
+      },
+      title: {
+        display: true,
+        text: `${symbol} - ${stockName}`,
+        font: {
+          size: 16,
+          weight: 'bold' as const
+        }
+      },
+      tooltip: {
+        mode: 'index' as const,
+        intersect: false,
+        callbacks: {
+          label: function(context: any) {
+            return `$${context.parsed.y.toFixed(2)}`;
+          }
+        }
+      }
+    },
+    interaction: {
+      mode: 'nearest' as const,
+      axis: 'x' as const,
+      intersect: false
+    },
+    scales: {
+      x: {
+        display: true,
+        title: {
+          display: true,
+          text: 'Date'
+        }
+      },
+      y: {
+        display: true,
+        title: {
+          display: true,
+          text: 'Price ($)'
+        },
+        ticks: {
+          callback: function(value: any) {
+            return `$${value.toFixed(2)}`;
+          }
+        }
+      }
+    }
+  };
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      aria-labelledby="chart-modal-title"
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center'
+      }}
+    >
+      <Paper
+        sx={{
+          position: 'relative',
+          width: '90vw',
+          maxWidth: 900,
+          height: '70vh',
+          maxHeight: 600,
+          p: 3,
+          outline: 'none',
+          borderRadius: 2
+        }}
+      >
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+          <Typography id="chart-modal-title" variant="h6" component="h2">
+            {symbol} Price Chart
+          </Typography>
+          <IconButton
+            onClick={onClose}
+            data-testid="close-button"
+            sx={{
+              position: 'absolute',
+              right: 8,
+              top: 8
+            }}
+          >
+            <CloseIcon />
+          </IconButton>
+        </Box>
+
+        {loading ? (
+          <Box
+            sx={{
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              height: 'calc(100% - 80px)'
+            }}
+          >
+            <CircularProgress size={60} />
+          </Box>
+        ) : data.length === 0 ? (
+          <Box
+            sx={{
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              height: 'calc(100% - 80px)'
+            }}
+          >
+            <Typography variant="body1" color="text.secondary">
+              No chart data available
+            </Typography>
+          </Box>
+        ) : (
+          <Box sx={{ height: 'calc(100% - 80px)' }}>
+            <Line data={chartData} options={chartOptions} />
+          </Box>
+        )}
+      </Paper>
+    </Modal>
+  );
+}
