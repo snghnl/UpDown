@@ -86,7 +86,11 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(response, {
       status: 200,
       headers: {
-        'Cache-Control': 'public, max-age=3600, stale-while-revalidate=7200' // 1 hour cache
+        'Cache-Control': 'public, max-age=3600, stale-while-revalidate=7200, s-maxage=3600',
+        'CDN-Cache-Control': 'public, s-maxage=3600',
+        'Vary': 'Accept-Encoding',
+        'ETag': `"history-${trimmedSymbol}-${timeframe}-${Math.floor(Date.now() / 3600000)}"`,
+        'Last-Modified': new Date().toUTCString()
       }
     });
 

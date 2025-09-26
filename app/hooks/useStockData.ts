@@ -2,13 +2,52 @@ import { useState, useEffect } from 'react';
 import useSWR from 'swr';
 import { Stock, PriceHistory, SearchResult, Timeframe, StockQuoteResponse, StockSearchResponse, StockHistoryResponse } from '@/types/stock';
 
-// Fetcher function for SWR
+// Enhanced fetcher function for SWR with retry logic
 const fetcher = async (url: string) => {
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+  const maxRetries = 3;
+  const baseDelay = 1000;
+
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(10000) // 10 second timeout
+      });
+
+      if (!response.ok) {
+        // Don't retry on 4xx errors (client errors)
+        if (response.status >= 400 && response.status < 500) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        // Retry on 5xx errors (server errors)
+        if (attempt === maxRetries) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        throw new Error('Server error, retrying...');
+      }
+
+      return response.json();
+    } catch (error) {
+      console.warn(`Fetch attempt ${attempt} failed:`, error);
+
+      if (attempt === maxRetries) {
+        if (error instanceof Error) {
+          if (error.name === 'AbortError') {
+            throw new Error('Request timeout: Server took too long to respond');
+          }
+          if (error.message.includes('fetch') || error.message.includes('network')) {
+            throw new Error('Network error: Please check your internet connection');
+          }
+        }
+        throw error;
+      }
+
+      // Exponential backoff delay
+      const delay = baseDelay * Math.pow(2, attempt - 1);
+      await new Promise(resolve => setTimeout(resolve, delay));
+    }
   }
-  return response.json();
+
+  throw new Error('All retry attempts failed');
 };
 
 /**

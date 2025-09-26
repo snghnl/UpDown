@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { TextField, InputAdornment, Box } from '@mui/material';
+import { TextField, InputAdornment, Box, Typography } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 
 interface SearchBarProps {
@@ -49,10 +49,16 @@ export default function SearchBar({
         placeholder={placeholder}
         value={inputValue}
         onChange={handleInputChange}
+        aria-label="Search stocks by name or symbol"
+        aria-describedby="search-help-text"
+        inputProps={{
+          'aria-label': 'Stock search input',
+          maxLength: 50
+        }}
         InputProps={{
           startAdornment: (
             <InputAdornment position="start" data-testid="input-adornment">
-              <SearchIcon color="action" />
+              <SearchIcon color="action" aria-hidden="true" />
             </InputAdornment>
           ),
         }}
@@ -68,6 +74,14 @@ export default function SearchBar({
           },
         }}
       />
+      <Typography
+        id="search-help-text"
+        variant="caption"
+        color="text.secondary"
+        sx={{ mt: 1, display: 'block', sr: 'sr-only' }}
+      >
+        Search for stocks by entering a company name or stock symbol. Maximum 50 characters.
+      </Typography>
     </Box>
   );
 }

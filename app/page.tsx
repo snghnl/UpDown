@@ -26,6 +26,8 @@ import SearchBar from '@/components/SearchBar';
 import StockTable from '@/components/StockTable';
 import IntervalSelector from '@/components/IntervalSelector';
 import ChartModal from '@/components/ChartModal';
+import LoadingSkeleton from '@/components/LoadingSkeleton';
+import EmptyState from '@/components/EmptyState';
 import { useStockQuotes, useStockSearch, useStockHistory } from '@/hooks/useStockData';
 import { Stock, PriceHistory } from '@/types/stock';
 
@@ -78,19 +80,19 @@ export default function Dashboard() {
 
   // Data fetching hooks
   const {
-    data: stocksData,
+    stocks: stocksData,
     loading: stocksLoading,
     error: stocksError,
-    mutate: refetchStocks
+    refresh: refetchStocks
   } = useStockQuotes(selectedSymbols, refreshInterval);
 
   const {
-    data: searchResults,
+    results: searchResults,
     loading: searchLoading
   } = useStockSearch(searchQuery);
 
   const {
-    data: historyData,
+    history: historyData,
     loading: historyLoading
   } = useStockHistory(
     chartModal.open ? chartModal.symbol : '',
@@ -154,28 +156,28 @@ export default function Dashboard() {
 
   // Get display data (filtered by search if applicable)
   const displayStocks = React.useMemo(() => {
-    if (!stocksData?.data) return [];
+    if (!stocksData) return [];
 
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
 
       // First, try to match with search results from API
-      if (searchResults?.data && searchResults.data.length > 0) {
-        return stocksData.data.filter(stock =>
-          searchResults.data.some(result =>
+      if (searchResults && searchResults.length > 0) {
+        return stocksData.filter(stock =>
+          searchResults.some(result =>
             result.symbol === stock.symbol
           )
         );
       }
 
       // Fallback to local filtering if no API results
-      return stocksData.data.filter(stock =>
+      return stocksData.filter(stock =>
         stock.symbol.toLowerCase().includes(query) ||
         stock.name.toLowerCase().includes(query)
       );
     }
 
-    return stocksData.data;
+    return stocksData;
   }, [stocksData, searchResults, searchQuery]);
 
   return (
@@ -255,59 +257,72 @@ export default function Dashboard() {
         )}
 
         {/* Search Error Display */}
-        {searchQuery && searchResults?.error && (
-          <Alert severity="warning" sx={{ mb: 3 }}>
-            <strong>Search Error:</strong> {searchResults.error}
+        {searchQuery && searchLoading && (
+          <Alert severity="info" sx={{ mb: 3 }}>
+            Searching for stocks...
           </Alert>
         )}
 
         {/* No Results Display */}
         {searchQuery && !searchLoading && displayStocks.length === 0 && (
-          <Alert severity="info" sx={{ mb: 3 }}>
-            No stocks found matching "{searchQuery}". Try a different search term.
-          </Alert>
+          <EmptyState
+            variant="search"
+            title="No stocks found"
+            message="We couldn't find any stocks matching your search criteria."
+            searchQuery={searchQuery}
+            actionLabel="Clear Search"
+            onAction={() => setSearchQuery('')}
+          />
         )}
 
         {/* Stock Table */}
-        <Paper sx={{ mb: 3 }}>
-          <StockTable
-            stocks={displayStocks}
-            loading={stocksLoading}
-            onRowClick={handleStockClick}
-          />
-        </Paper>
+        {stocksLoading && displayStocks.length === 0 ? (
+          <LoadingSkeleton variant="table" rows={10} />
+        ) : (
+          <Paper sx={{ mb: 3 }}>
+            <StockTable
+              stocks={displayStocks}
+              loading={stocksLoading}
+              onRowClick={handleStockClick}
+            />
+          </Paper>
+        )}
 
         {/* Stats Summary */}
-        <Box sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
-          gap: 2
-        }}>
-          <Paper sx={{ p: 2, textAlign: 'center' }}>
-            <Typography variant="h6" color="primary">
-              {displayStocks.length}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Stocks Tracked
-            </Typography>
-          </Paper>
-          <Paper sx={{ p: 2, textAlign: 'center' }}>
-            <Typography variant="h6" color="success.main">
-              {displayStocks.filter(s => s.change > 0).length}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Gaining
-            </Typography>
-          </Paper>
-          <Paper sx={{ p: 2, textAlign: 'center' }}>
-            <Typography variant="h6" color="error.main">
-              {displayStocks.filter(s => s.change < 0).length}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Declining
-            </Typography>
-          </Paper>
-        </Box>
+        {stocksLoading && displayStocks.length === 0 ? (
+          <LoadingSkeleton variant="stats" />
+        ) : (
+          <Box sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
+            gap: 2
+          }}>
+            <Paper sx={{ p: 2, textAlign: 'center' }}>
+              <Typography variant="h6" color="primary">
+                {displayStocks.length}
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Stocks Tracked
+              </Typography>
+            </Paper>
+            <Paper sx={{ p: 2, textAlign: 'center' }}>
+              <Typography variant="h6" color="success.main">
+                {displayStocks.filter(s => s.change > 0).length}
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Gaining
+              </Typography>
+            </Paper>
+            <Paper sx={{ p: 2, textAlign: 'center' }}>
+              <Typography variant="h6" color="error.main">
+                {displayStocks.filter(s => s.change < 0).length}
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Declining
+              </Typography>
+            </Paper>
+          </Box>
+        )}
 
         {/* Floating Action Button for Quick Refresh */}
         <Fab
@@ -331,7 +346,7 @@ export default function Dashboard() {
         onClose={handleCloseChart}
         symbol={chartModal.symbol}
         stockName={chartModal.stockName}
-        data={historyData?.data || []}
+        data={historyData || []}
         loading={historyLoading}
         timeframe={chartModal.timeframe}
         onTimeframeChange={handleTimeframeChange}

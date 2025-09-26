@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { memo, useMemo } from 'react';
 import {
   Modal,
   Box,
@@ -48,7 +48,7 @@ interface ChartModalProps {
   onTimeframeChange: (timeframe: Timeframe) => void;
 }
 
-export default function ChartModal({
+const ChartModal = memo(function ChartModal({
   open,
   onClose,
   symbol,
@@ -58,7 +58,7 @@ export default function ChartModal({
   timeframe,
   onTimeframeChange
 }: ChartModalProps) {
-  const chartData = {
+  const chartData = useMemo(() => ({
     labels: data.map(item => {
       const date = new Date(item.date);
       return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -79,9 +79,9 @@ export default function ChartModal({
         pointHoverRadius: 6,
       }
     ]
-  };
+  }), [data]);
 
-  const chartOptions = {
+  const chartOptions = useMemo(() => ({
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
@@ -99,9 +99,35 @@ export default function ChartModal({
       tooltip: {
         mode: 'index' as const,
         intersect: false,
+        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+        titleColor: '#ffffff',
+        bodyColor: '#ffffff',
+        borderColor: '#1976d2',
+        borderWidth: 1,
+        cornerRadius: 6,
+        displayColors: false,
         callbacks: {
+          title: function(context: any) {
+            return `Date: ${context[0].label}`;
+          },
           label: function(context: any) {
-            return `$${context.parsed.y.toFixed(2)}`;
+            const price = context.parsed.y;
+            const dataIndex = context.dataIndex;
+            const dataset = context.dataset.data;
+
+            let changeText = '';
+            if (dataIndex > 0) {
+              const prevPrice = dataset[dataIndex - 1];
+              const change = price - prevPrice;
+              const changePercent = ((change / prevPrice) * 100);
+              const sign = change >= 0 ? '+' : '';
+              changeText = `\nChange: ${sign}$${change.toFixed(2)} (${sign}${changePercent.toFixed(2)}%)`;
+            }
+
+            return `Price: $${price.toFixed(2)}${changeText}`;
+          },
+          footer: function(context: any) {
+            return 'Click and drag to zoom • Double-click to reset';
           }
         }
       }
@@ -132,7 +158,7 @@ export default function ChartModal({
         }
       }
     }
-  };
+  }), [symbol, stockName]);
 
   return (
     <Modal
@@ -234,4 +260,6 @@ export default function ChartModal({
       </Paper>
     </Modal>
   );
-}
+});
+
+export default ChartModal;

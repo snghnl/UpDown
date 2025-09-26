@@ -69,7 +69,19 @@ export async function getQuotes(symbols?: string[]): Promise<Stock[]> {
       stocks.push(stock);
     } catch (error) {
       console.error(`Error fetching quote for ${symbol}:`, error);
-      // Continue with other symbols rather than failing completely
+
+      // For individual symbol errors, create a fallback stock entry
+      stocks.push({
+        symbol,
+        name: await getCompanyName(symbol),
+        price: 0,
+        change: 0,
+        changePercent: 0,
+        volume: 0,
+        high: 0,
+        low: 0,
+        lastUpdated: new Date().toISOString()
+      });
     }
   }
 
@@ -125,7 +137,24 @@ export async function searchSymbols(query: string): Promise<SearchResult[]> {
     }));
   } catch (error) {
     console.error('Error in symbol search:', error);
-    throw error;
+
+    // Enhanced error handling for search
+    if (error instanceof Error) {
+      if (error.message.includes('fetch') || error.message.includes('network')) {
+        throw new Error('Network error: Unable to search stocks. Please check your connection');
+      }
+      if (error.message.includes('429') || error.message.includes('rate limit')) {
+        throw new Error('Rate limit exceeded: Too many search requests. Please wait and try again');
+      }
+      if (error.message.includes('401') || error.message.includes('403')) {
+        throw new Error('Search unavailable: API authentication failed');
+      }
+      if (error.message.includes('500') || error.message.includes('502') || error.message.includes('503')) {
+        throw new Error('Search service temporarily unavailable. Please try again later');
+      }
+    }
+
+    throw new Error(`Stock search failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 
@@ -194,7 +223,27 @@ export async function getHistoricalData(symbol: string, timeframe: Timeframe): P
     return history.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   } catch (error) {
     console.error(`Error fetching historical data for ${symbol}:`, error);
-    throw error;
+
+    // Enhanced error handling for historical data
+    if (error instanceof Error) {
+      if (error.message.includes('fetch') || error.message.includes('network')) {
+        throw new Error('Network error: Unable to load chart data. Please check your connection');
+      }
+      if (error.message.includes('429') || error.message.includes('rate limit')) {
+        throw new Error('Rate limit exceeded: Chart data temporarily unavailable. Please try again later');
+      }
+      if (error.message.includes('401') || error.message.includes('403')) {
+        throw new Error('Chart data unavailable: API authentication failed');
+      }
+      if (error.message.includes('404')) {
+        throw new Error(`Historical data not found for symbol: ${symbol}`);
+      }
+      if (error.message.includes('500') || error.message.includes('502') || error.message.includes('503')) {
+        throw new Error('Chart service temporarily unavailable. Please try again later');
+      }
+    }
+
+    throw new Error(`Failed to load chart data for ${symbol}: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 

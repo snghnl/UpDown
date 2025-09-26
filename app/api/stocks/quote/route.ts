@@ -69,7 +69,11 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(response, {
       status: 200,
       headers: {
-        'Cache-Control': 'public, max-age=30, stale-while-revalidate=60'
+        'Cache-Control': 'public, max-age=30, stale-while-revalidate=60, s-maxage=30',
+        'CDN-Cache-Control': 'public, s-maxage=30',
+        'Vary': 'Accept-Encoding',
+        'ETag': `"quotes-${symbols?.join(',') || 'all'}-${Math.floor(Date.now() / 30000)}"`,
+        'Last-Modified': now.toUTCString()
       }
     });
 

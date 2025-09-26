@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { memo, useMemo, useCallback } from 'react';
 import { DataGrid, GridColDef, GridSortModel, GridFilterModel, GridRowParams, GridToolbar } from '@mui/x-data-grid';
 import { Box, Chip, CircularProgress } from '@mui/material';
 import { Stock, SortConfig, FilterConfig } from '@/types/stock';
@@ -13,33 +13,33 @@ interface StockTableProps {
   onFilter?: (filterModel: GridFilterModel) => void;
 }
 
-export default function StockTable({
+const StockTable = memo(function StockTable({
   stocks,
   loading,
   onRowClick,
   onSort,
   onFilter
 }: StockTableProps) {
-  const formatCurrency = (value: number) => {
+  const formatCurrency = useCallback((value: number) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'USD'
     }).format(value);
-  };
+  }, []);
 
-  const formatNumber = (value: number) => {
+  const formatNumber = useCallback((value: number) => {
     return new Intl.NumberFormat('en-US').format(value);
-  };
+  }, []);
 
-  const formatPercent = (value: number) => {
+  const formatPercent = useCallback((value: number) => {
     return `${value > 0 ? '+' : ''}${value.toFixed(2)}%`;
-  };
+  }, []);
 
-  const getChangeColor = (change: number) => {
+  const getChangeColor = useCallback((change: number) => {
     return change > 0 ? '#4caf50' : change < 0 ? '#f44336' : '#757575'; // green, red, gray
-  };
+  }, []);
 
-  const columns: GridColDef[] = [
+  const columns: GridColDef[] = useMemo(() => [
     {
       field: 'symbol',
       headerName: 'Symbol',
@@ -125,11 +125,11 @@ export default function StockTable({
       sortable: true,
       renderCell: (params) => formatCurrency(params.value)
     }
-  ];
+  ], [formatCurrency, formatNumber, formatPercent, getChangeColor]);
 
-  const handleRowClick = (params: GridRowParams) => {
+  const handleRowClick = useCallback((params: GridRowParams) => {
     onRowClick(params.row as Stock);
-  };
+  }, [onRowClick]);
 
   if (loading && stocks.length === 0) {
     return (
@@ -154,6 +154,8 @@ export default function StockTable({
         width: '100%'
       }}
       data-testid="stock-table"
+      role="region"
+      aria-label="Stock market data table"
     >
       <DataGrid
         rows={stocks}
@@ -192,9 +194,13 @@ export default function StockTable({
         slotProps={{
           toolbar: {
             showQuickFilter: true,
-            quickFilterProps: { debounceMs: 500 }
+            quickFilterProps: {
+              debounceMs: 500,
+              'aria-label': 'Filter stocks'
+            }
           }
         }}
+        aria-label="Interactive table showing stock market data with sortable columns"
         sx={{
           '& .MuiDataGrid-row:hover': {
             backgroundColor: 'action.hover',
@@ -230,4 +236,6 @@ export default function StockTable({
       />
     </Box>
   );
-}
+});
+
+export default StockTable;
