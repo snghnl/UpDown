@@ -45,25 +45,25 @@
 
 ## Phase 3.1: Setup
 
--   [ ] T001 Create Next.js project structure with TypeScript and App Router
--   [ ] T002 Install dependencies: Next.js 15, React 18, MUI, Chart.js, Tailwind CSS, SWR, Alpha Vantage types
--   [ ] T003 [P] Configure ESLint, Prettier, and TypeScript strict settings
--   [ ] T004 [P] Set up Jest and React Testing Library configuration
--   [ ] T005 [P] Configure Tailwind CSS with MUI integration
--   [ ] T006 Create environment configuration for Alpha Vantage API key
+-   [x] T001 Create Next.js project structure with TypeScript and App Router
+-   [x] T002 Install dependencies: Next.js 15, React 18, MUI, Chart.js, Tailwind CSS, SWR, Alpha Vantage types
+-   [x] T003 [P] Configure ESLint, Prettier, and TypeScript strict settings
+-   [x] T004 [P] Set up Jest and React Testing Library configuration
+-   [x] T005 [P] Configure Tailwind CSS with MUI integration
+-   [x] T006 Create environment configuration for Alpha Vantage API key
 
 ## Phase 3.2: Tests First (TDD) ⚠️ MUST COMPLETE BEFORE 3.3
 
 **CRITICAL: These tests MUST be written and MUST FAIL before ANY implementation**
 
--   [ ] T007 [P] Contract test GET /api/stocks/quote in __tests__/api/stocks/quote.test.ts
--   [ ] T008 [P] Contract test GET /api/stocks/search in __tests__/api/stocks/search.test.ts
--   [ ] T009 [P] Contract test GET /api/stocks/history in __tests__/api/stocks/history.test.ts
--   [ ] T010 [P] Component test StockTable in __tests__/components/StockTable.test.tsx
--   [ ] T011 [P] Component test SearchBar in __tests__/components/SearchBar.test.tsx
--   [ ] T012 [P] Component test ChartModal in __tests__/components/ChartModal.test.tsx
--   [ ] T013 [P] Component test IntervalSelector in __tests__/components/IntervalSelector.test.tsx
--   [ ] T014 [P] Integration test stock search workflow in __tests__/integration/stock-search.test.ts
+-   [x] T007 [P] Contract test GET /api/stocks/quote in __tests__/api/stocks/quote.test.ts
+-   [x] T008 [P] Contract test GET /api/stocks/search in __tests__/api/stocks/search.test.ts
+-   [x] T009 [P] Contract test GET /api/stocks/history in __tests__/api/stocks/history.test.ts
+-   [x] T010 [P] Component test StockTable in __tests__/components/StockTable.test.tsx
+-   [x] T011 [P] Component test SearchBar in __tests__/components/SearchBar.test.tsx
+-   [x] T012 [P] Component test ChartModal in __tests__/components/ChartModal.test.tsx
+-   [x] T013 [P] Component test IntervalSelector in __tests__/components/IntervalSelector.test.tsx
+-   [x] T014 [P] Integration test stock search workflow in __tests__/integration/stock-search.test.ts
 -   [ ] T015 [P] Integration test table sorting and filtering in __tests__/integration/table-interactions.test.ts
 -   [ ] T016 [P] Integration test chart visualization in __tests__/integration/chart-display.test.ts
 -   [ ] T017 [P] Integration test auto-refresh functionality in __tests__/integration/auto-refresh.test.ts
