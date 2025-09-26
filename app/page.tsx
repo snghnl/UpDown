@@ -12,12 +12,12 @@ import {
   AppBar,
   Toolbar,
   IconButton,
-  Tooltip
+  Tooltip,
 } from '@mui/material';
 import {
   Refresh as RefreshIcon,
   TrendingUp as TrendingUpIcon,
-  Assessment as AssessmentIcon
+  Assessment as AssessmentIcon,
 } from '@mui/icons-material';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
@@ -28,7 +28,11 @@ import IntervalSelector from '@/components/IntervalSelector';
 import ChartModal from '@/components/ChartModal';
 import LoadingSkeleton from '@/components/LoadingSkeleton';
 import EmptyState from '@/components/EmptyState';
-import { useStockQuotes, useStockSearch, useStockHistory } from '@/hooks/useStockData';
+import {
+  useStockQuotes,
+  useStockSearch,
+  useStockHistory,
+} from '@/hooks/useStockData';
 import { Stock, PriceHistory } from '@/types/stock';
 
 const theme = createTheme({
@@ -55,7 +59,13 @@ const theme = createTheme({
 
 export default function Dashboard() {
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedSymbols, setSelectedSymbols] = useState<string[]>(['AAPL', 'GOOGL', 'MSFT', 'AMZN', 'TSLA']);
+  const [selectedSymbols, setSelectedSymbols] = useState<string[]>([
+    'AAPL',
+    'GOOGL',
+    'MSFT',
+    'AMZN',
+    'TSLA',
+  ]);
   const [refreshInterval, setRefreshInterval] = useState(30);
   const [chartModal, setChartModal] = useState<{
     open: boolean;
@@ -66,7 +76,7 @@ export default function Dashboard() {
     open: false,
     symbol: '',
     stockName: '',
-    timeframe: '3M'
+    timeframe: '3M',
   });
   const [snackbar, setSnackbar] = useState<{
     open: boolean;
@@ -75,7 +85,7 @@ export default function Dashboard() {
   }>({
     open: false,
     message: '',
-    severity: 'info'
+    severity: 'info',
   });
 
   // Data fetching hooks
@@ -83,18 +93,13 @@ export default function Dashboard() {
     stocks: stocksData,
     loading: stocksLoading,
     error: stocksError,
-    refresh: refetchStocks
+    refresh: refetchStocks,
   } = useStockQuotes(selectedSymbols, refreshInterval);
 
-  const {
-    results: searchResults,
-    loading: searchLoading
-  } = useStockSearch(searchQuery);
+  const { results: searchResults, loading: searchLoading } =
+    useStockSearch(searchQuery);
 
-  const {
-    history: historyData,
-    loading: historyLoading
-  } = useStockHistory(
+  const { history: historyData, loading: historyLoading } = useStockHistory(
     chartModal.open ? chartModal.symbol : '',
     chartModal.timeframe
   );
@@ -107,7 +112,7 @@ export default function Dashboard() {
         setSnackbar({
           open: true,
           message: `Auto-refreshed stock data (${refreshInterval}s interval)`,
-          severity: 'info'
+          severity: 'info',
         });
       }, refreshInterval * 1000);
 
@@ -121,7 +126,7 @@ export default function Dashboard() {
     setSnackbar({
       open: true,
       message: 'Stock data refreshed',
-      severity: 'success'
+      severity: 'success',
     });
   }, [refetchStocks]);
 
@@ -136,22 +141,25 @@ export default function Dashboard() {
       open: true,
       symbol: stock.symbol,
       stockName: stock.name,
-      timeframe: '3M'
+      timeframe: '3M',
     });
   }, []);
 
   // Chart modal handlers
   const handleCloseChart = useCallback(() => {
-    setChartModal(prev => ({ ...prev, open: false }));
+    setChartModal((prev) => ({ ...prev, open: false }));
   }, []);
 
-  const handleTimeframeChange = useCallback((timeframe: '1M' | '3M' | '6M' | '1Y') => {
-    setChartModal(prev => ({ ...prev, timeframe }));
-  }, []);
+  const handleTimeframeChange = useCallback(
+    (timeframe: '1M' | '3M' | '6M' | '1Y') => {
+      setChartModal((prev) => ({ ...prev, timeframe }));
+    },
+    []
+  );
 
   // Snackbar handler
   const handleCloseSnackbar = useCallback(() => {
-    setSnackbar(prev => ({ ...prev, open: false }));
+    setSnackbar((prev) => ({ ...prev, open: false }));
   }, []);
 
   // Get display data (filtered by search if applicable)
@@ -163,17 +171,16 @@ export default function Dashboard() {
 
       // First, try to match with search results from API
       if (searchResults && searchResults.length > 0) {
-        return stocksData.filter(stock =>
-          searchResults.some(result =>
-            result.symbol === stock.symbol
-          )
+        return stocksData.filter((stock) =>
+          searchResults.some((result) => result.symbol === stock.symbol)
         );
       }
 
       // Fallback to local filtering if no API results
-      return stocksData.filter(stock =>
-        stock.symbol.toLowerCase().includes(query) ||
-        stock.name.toLowerCase().includes(query)
+      return stocksData.filter(
+        (stock) =>
+          stock.symbol.toLowerCase().includes(query) ||
+          stock.name.toLowerCase().includes(query)
       );
     }
 
@@ -190,14 +197,21 @@ export default function Dashboard() {
           <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
             UpDown - Real-Time Stock Dashboard
           </Typography>
-          <Tooltip title="Manual Refresh">
-            <IconButton
-              color="inherit"
-              onClick={handleManualRefresh}
-              disabled={stocksLoading}
-            >
-              <RefreshIcon />
-            </IconButton>
+          <Tooltip
+            title="Manual Refresh"
+            disableHoverListener={stocksLoading}
+            disableFocusListener={stocksLoading}
+            disableTouchListener={stocksLoading}
+          >
+            <span style={{ display: 'inline-flex' }}>
+              <IconButton
+                color="inherit"
+                onClick={handleManualRefresh}
+                disabled={stocksLoading}
+              >
+                <RefreshIcon />
+              </IconButton>
+            </span>
           </Tooltip>
         </Toolbar>
       </AppBar>
@@ -215,12 +229,14 @@ export default function Dashboard() {
 
         {/* Controls Section */}
         <Paper sx={{ p: 3, mb: 3 }}>
-          <Box sx={{
-            display: 'flex',
-            flexDirection: { xs: 'column', md: 'row' },
-            alignItems: { xs: 'stretch', md: 'center' },
-            gap: 3
-          }}>
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: { xs: 'column', md: 'row' },
+              alignItems: { xs: 'stretch', md: 'center' },
+              gap: 3,
+            }}
+          >
             <Box sx={{ flex: 1 }}>
               <SearchBar
                 onSearch={handleSearch}
@@ -292,11 +308,13 @@ export default function Dashboard() {
         {stocksLoading && displayStocks.length === 0 ? (
           <LoadingSkeleton variant="stats" />
         ) : (
-          <Box sx={{
-            display: 'grid',
-            gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
-            gap: 2
-          }}>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
+              gap: 2,
+            }}
+          >
             <Paper sx={{ p: 2, textAlign: 'center' }}>
               <Typography variant="h6" color="primary">
                 {displayStocks.length}
@@ -307,7 +325,7 @@ export default function Dashboard() {
             </Paper>
             <Paper sx={{ p: 2, textAlign: 'center' }}>
               <Typography variant="h6" color="success.main">
-                {displayStocks.filter(s => s.change > 0).length}
+                {displayStocks.filter((s) => s.change > 0).length}
               </Typography>
               <Typography variant="body2" color="text.secondary">
                 Gaining
@@ -315,7 +333,7 @@ export default function Dashboard() {
             </Paper>
             <Paper sx={{ p: 2, textAlign: 'center' }}>
               <Typography variant="h6" color="error.main">
-                {displayStocks.filter(s => s.change < 0).length}
+                {displayStocks.filter((s) => s.change < 0).length}
               </Typography>
               <Typography variant="body2" color="text.secondary">
                 Declining
@@ -331,7 +349,7 @@ export default function Dashboard() {
           sx={{
             position: 'fixed',
             bottom: 16,
-            right: 16
+            right: 16,
           }}
           onClick={handleManualRefresh}
           disabled={stocksLoading}

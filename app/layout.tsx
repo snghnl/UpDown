@@ -6,10 +6,15 @@ const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
   title: 'UpDown - Real-Time Stock Dashboard',
-  description: 'Track real-time stock prices, view historical charts, and analyze market data with our comprehensive stock dashboard.',
+  description:
+    'Track real-time stock prices, view historical charts, and analyze market data with our comprehensive stock dashboard.',
   keywords: 'stocks, real-time, dashboard, finance, trading, market data',
   authors: [{ name: 'UpDown Team' }],
-  viewport: 'width=device-width, initial-scale=1',
+};
+
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
 };
 
 export default function RootLayout({
@@ -19,9 +24,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={inter.className}>
-        {children}
-      </body>
+      <body className={inter.className}>{children}</body>
     </html>
   );
 }
